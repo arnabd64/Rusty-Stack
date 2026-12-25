@@ -1,0 +1,42 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # lets you run it manually from the Actions tab
+
+# the workflow only needs to read the code
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      # Installs Rust with rustup and caches dependencies and build output
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: stable
+          # v2 fails the build on warnings by default.
+          # Keep them as warnings while main.rs has an unused import.
+          build-warnings: warn
+
+      - name: Show versions
+        run: |
+          rustc --version
+          cargo --version
+
+      # --locked fails the run if Cargo.lock is out of date
+      - name: Build
+        run: cargo build --all-targets --locked
+
+      - name: Run tests
+        run: cargo test --locked
